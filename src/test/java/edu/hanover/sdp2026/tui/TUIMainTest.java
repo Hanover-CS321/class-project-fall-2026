@@ -7,16 +7,26 @@ import com.googlecode.lanterna.graphics.TextGraphics;
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
 import com.googlecode.lanterna.screen.Screen;
+import edu.hanover.sdp2026.core.BoardView;
 import edu.hanover.sdp2026.core.Interactor;
+import edu.hanover.sdp2026.core.Status;
+import edu.hanover.sdp2026.core.game.Color;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 class TUIMainTest {
+
     @Test
     void startDrawsTitleAndExitsOnQThenEnter() throws Exception {
         Screen screen = mock(Screen.class);
         TextGraphics graphics = mock(TextGraphics.class, RETURNS_SELF);
+
         Interactor interactor = mock(Interactor.class);
+        BoardView view = new BoardView(Set.of(), null, List.of(), Color.WHITE, Status.Idle);
+
+        when(interactor.snapshot()).thenReturn(view);
 
         when(screen.newTextGraphics()).thenReturn(graphics);
         when(screen.getTerminalSize()).thenReturn(new TerminalSize(100, 35));
@@ -25,6 +35,7 @@ class TUIMainTest {
 
         TUIMain tui = new TUIMain(screen);
         tui.setInteractor(interactor);
+
         tui.start();
 
         InOrder order = inOrder(screen);
@@ -34,6 +45,7 @@ class TUIMainTest {
 
         verify(screen, times(2)).readInput();
         verify(graphics, atLeastOnce()).putString(0, 0, "Chess");
-        verifyNoInteractions(interactor);
+
+        verify(interactor, atLeastOnce()).snapshot();
     }
 }

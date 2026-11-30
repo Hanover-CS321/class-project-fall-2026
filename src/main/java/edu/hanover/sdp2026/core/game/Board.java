@@ -26,13 +26,13 @@ public class Board {
         return newBoard;
     }
 
-    Set<LocatedPiece> getLocatedPieces() {
+    public Set<LocatedPiece> getLocatedPieces() {
         Set<LocatedPiece> pieces = new HashSet<>();
         board.forEach((location, piece) -> pieces.add(new LocatedPiece(location, piece)));
         return pieces;
     }
 
-    Piece getPiece(Location location) {
+    public Piece getPiece(Location location) {
         return board.get(location);
     }
 

@@ -3,13 +3,15 @@ package edu.hanover.sdp2026.tui;
 import com.googlecode.lanterna.TerminalPosition;
 import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.graphics.TextGraphics;
+import edu.hanover.sdp2026.core.BoardView;
 import edu.hanover.sdp2026.core.game.Color;
+import edu.hanover.sdp2026.core.game.LocatedPiece;
 import edu.hanover.sdp2026.core.game.Location;
 import edu.hanover.sdp2026.core.game.Move;
 import edu.hanover.sdp2026.core.game.Piece;
-import edu.hanover.sdp2026.core.game.PieceType;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class BoardRenderer {
@@ -21,26 +23,27 @@ public class BoardRenderer {
     private static final TextColor LEGAL_MOVE = TextColor.Factory.fromString("#6b8e23"); // olive
 
     private Location selectedLocation;
+    private Map<Location, Piece> pieces = Map.of();
+
     private final Set<Location> possibleDestinations = new HashSet<>();
 
-    void drawBoard(TextGraphics tg, BoardGeometry geometry) {
+    void drawBoard(TextGraphics tg, BoardGeometry geometry, BoardView view) {
+        this.selectedLocation = view.selected();
+
+        possibleDestinations.clear();
+        for (Move move : view.possibleMoves()) {
+            possibleDestinations.add(move.getTo());
+        }
+
+        Map<Location, Piece> snapshot = new HashMap<>();
+        for (LocatedPiece located : view.pieces()) {
+            snapshot.put(located.location(), located.piece());
+        }
+        this.pieces = snapshot;
+
         drawLabels(tg, geometry);
         clearBoard(tg, geometry);
         drawPieces(tg, geometry);
-    }
-
-    void drawBoard(TextGraphics tg, BoardGeometry geometry, Location selectedLocation, List<Move> possibleMoves) {
-        this.selectedLocation = selectedLocation;
-
-        possibleDestinations.clear();
-
-        if (selectedLocation != null) {
-            for (Move move : possibleMoves) {
-                possibleDestinations.add(move.getTo());
-            }
-        }
-
-        drawBoard(tg, geometry);
     }
 
     void clearBoard(TextGraphics tg, BoardGeometry geometry) {
@@ -69,11 +72,17 @@ public class BoardRenderer {
     }
 
     void drawPieces(TextGraphics tg, BoardGeometry geometry) {
-        // Demo for now, not long-term viable
-        drawPiece(tg, geometry, new Piece(PieceType.Queen, Color.WHITE), Location.fromString("d1"));
-        drawPiece(tg, geometry, new Piece(PieceType.King, Color.WHITE), Location.fromString("e1"));
-        drawPiece(tg, geometry, new Piece(PieceType.Queen, Color.BLACK), Location.fromString("d8"));
-        drawPiece(tg, geometry, new Piece(PieceType.King, Color.BLACK), Location.fromString("e8"));
+        for (int col = 1; col <= 8; col++) {
+            for (int row = 1; row <= 8; row++) {
+                Location loc = Location.fromCoordinates(col, row);
+
+                Piece piece = pieces.get(loc);
+
+                if (piece != null) {
+                    drawPiece(tg, geometry, piece, loc);
+                }
+            }
+        }
     }
 
     void drawPiece(TextGraphics tg, BoardGeometry geometry, Piece piece, Location location) {

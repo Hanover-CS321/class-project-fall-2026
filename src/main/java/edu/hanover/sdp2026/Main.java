@@ -22,7 +22,7 @@ public final class Main {
     private static TUIMain makeTUI() {
         try {
             Terminal terminal = new DefaultTerminalFactory()
-                    .setTerminalEmulatorFontConfiguration(SwingTerminalFontConfiguration.getDefaultOfSize(10))
+                    .setTerminalEmulatorFontConfiguration(SwingTerminalFontConfiguration.getDefaultOfSize(20))
                     .setInitialTerminalSize(new TerminalSize(80, 30))
                     .createTerminal();
             Screen screen = new TerminalScreen(terminal);

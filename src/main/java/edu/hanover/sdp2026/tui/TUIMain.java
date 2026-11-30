@@ -5,13 +5,12 @@ import com.googlecode.lanterna.graphics.TextGraphics;
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
 import com.googlecode.lanterna.screen.Screen;
+import edu.hanover.sdp2026.core.BoardView;
 import edu.hanover.sdp2026.core.Interactor;
 import edu.hanover.sdp2026.core.Presenter;
 import edu.hanover.sdp2026.core.game.Location;
-import edu.hanover.sdp2026.core.game.Move;
 import edu.hanover.sdp2026.core.useraction.ChooseSquareAction;
 import java.io.IOException;
-import java.util.List;
 import java.util.Locale;
 
 public class TUIMain implements Presenter {
@@ -23,9 +22,7 @@ public class TUIMain implements Presenter {
 
     private Interactor interactor;
     private BoardGeometry geometry;
-
-    private Location selectedLocation;
-    private List<Move> possibleMoves = List.of();
+    private BoardView view;
 
     private String statusMessage = "Type a square such as d2 and press Enter to select a piece.";
 
@@ -45,7 +42,7 @@ public class TUIMain implements Presenter {
 
         try (screen) {
             initialize();
-            redraw();
+            paint();
             mainLoop();
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -59,6 +56,9 @@ public class TUIMain implements Presenter {
         geometry = new BoardGeometry(4, 5, 5, 3);
 
         screen.setCursorPosition(null);
+
+        view = interactor.snapshot();
+        statusMessage = statusText(view);
     }
 
     private void mainLoop() throws IOException {
@@ -73,11 +73,11 @@ public class TUIMain implements Presenter {
                 if (!submitInput()) break;
             } else if (input.getKeyType() == KeyType.Backspace) {
                 removeLastCharacter();
+                paint();
             } else if (input.getKeyType() == KeyType.Character) {
                 appendCharacter(input);
+                paint();
             }
-
-            redraw();
         }
     }
 
@@ -102,38 +102,59 @@ public class TUIMain implements Presenter {
 
         if (command.isEmpty()) {
             statusMessage = "Enter a square, such as d2.";
+            paint();
             return true;
         }
 
         if (!command.matches("[a-h][1-8]")) {
             statusMessage = "Invalid square. Use a-h and 1-8, such as d2.";
+            paint();
             return true;
         }
 
-        try {
-            interactor.handleAction(new ChooseSquareAction(Location.fromString(command)));
-        } catch (UnsupportedOperationException e) {
-            statusMessage = "Move generation for this piece is not available yet. " + "Choose another piece.";
-        }
-
+        // A valid square is pushed back to the view via render(...) from the interactor.
+        interactor.handleAction(new ChooseSquareAction(Location.fromString(command)));
         return true;
     }
 
-    private void redraw() throws IOException {
-        screen.clear();
+    @Override
+    public void render(BoardView view) {
+        this.view = view;
+        this.statusMessage = statusText(view);
+        paint();
+    }
 
-        TextGraphics tg = screen.newTextGraphics();
+    private void paint() {
+        try {
+            screen.clear();
 
-        drawTextLine(tg, 0, "Chess");
-        drawTextLine(tg, 1, "Type a square + Enter | q or quit + Enter: exit");
-        drawTextLine(tg, 2, statusMessage);
-        drawTextLine(tg, 3, "Select a square: " + inputBuffer);
+            TextGraphics tg = screen.newTextGraphics();
 
-        tg.setBackgroundColor(TextColor.ANSI.DEFAULT).setForegroundColor(TextColor.ANSI.DEFAULT);
+            drawTextLine(tg, 0, "Chess");
+            drawTextLine(tg, 1, "Type a square + Enter | q or quit + Enter: exit");
+            drawTextLine(tg, 2, statusMessage);
+            drawTextLine(tg, 3, "Select a square: " + inputBuffer);
 
-        boardRenderer.drawBoard(tg, geometry, selectedLocation, possibleMoves);
+            tg.setBackgroundColor(TextColor.ANSI.DEFAULT).setForegroundColor(TextColor.ANSI.DEFAULT);
 
-        screen.refresh();
+            if (view != null) {
+                boardRenderer.drawBoard(tg, geometry, view);
+            }
+
+            screen.refresh();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static String statusText(BoardView view) {
+        return switch (view.status()) {
+            case Idle -> "Type a square such as d2 and press Enter to select a piece.";
+            case Selected -> "Piece selected. " + view.possibleMoves().size() + " possible destinations.";
+            case NoMoves -> "Selected square has no available destinations.";
+            case Deselected -> "No selectable piece there. Choose one of your pieces.";
+            case MoveMade -> "Move made. " + view.turn() + "'s turn. Enter a square, such as d2.";
+        };
     }
 
     private void drawTextLine(TextGraphics tg, int row, String text) {
@@ -147,25 +168,5 @@ public class TUIMain implements Presenter {
         tg.setBackgroundColor(TextColor.ANSI.DEFAULT)
                 .setForegroundColor(TextColor.ANSI.DEFAULT)
                 .putString(0, row, visibleText);
-    }
-
-    @Override
-    public void showPossibleMoves(Location selectedLocation, List<Move> possibleMoves) {
-        this.selectedLocation = selectedLocation;
-        this.possibleMoves = possibleMoves;
-
-        if (selectedLocation == null) {
-            statusMessage = "No selectable piece there. Choose one of your pieces.";
-        } else if (possibleMoves.isEmpty()) {
-            statusMessage = "Selected square has no available destinations.";
-        } else {
-            statusMessage = "Piece selected. " + possibleMoves.size() + " possible destinations.";
-        }
-
-        try {
-            redraw();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
     }
 }
