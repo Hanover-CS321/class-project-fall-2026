@@ -46,6 +46,6 @@ public class BoardGeometry {
     }
 
     TerminalPosition labelForCol(int col) {
-        return centerOf(col, 1).withRelativeRow(squareRows);
+        return centerOf(col, 8).withRelativeRow(-squareRows + 1);
     }
 }

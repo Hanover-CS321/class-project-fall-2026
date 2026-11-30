@@ -38,7 +38,10 @@ public class Game {
         };
     }
 
-    public void makeMove(Move move) {}
+    public void makeMove(Move move) {
+        gameBoard.makeMove(move);
+        turn = turn == Color.WHITE ? Color.BLACK : Color.WHITE;
+    }
 
     public Color getTurn() {
         return turn;
@@ -64,7 +67,7 @@ public class Game {
         gameBoard.putPiece(location, type, color);
     }
 
-    Board getBoard() {
+    public Board getBoard() {
         return gameBoard;
     }
 

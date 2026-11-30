@@ -6,4 +6,6 @@ public interface Interactor {
     void handleAction(UserAction action);
 
     void start();
+
+    BoardView snapshot();
 }

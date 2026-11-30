@@ -11,12 +11,15 @@ import edu.hanover.sdp2026.core.useraction.UndoAction;
 import edu.hanover.sdp2026.core.useraction.UserAction;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public class GameManager implements Interactor {
     Presenter presenter;
 
     private final Game game;
     private Location selectedLocation;
+    private List<Move> possibleMoves = List.of();
+    private Status status = Status.Idle;
 
     public GameManager() {
         this(Game.createDefaultGame());
@@ -28,6 +31,16 @@ public class GameManager implements Interactor {
 
     public void setPresenter(Presenter presenter) {
         this.presenter = presenter;
+    }
+
+    @Override
+    public BoardView snapshot() {
+        return new BoardView(
+                Set.copyOf(game.getBoard().getLocatedPieces()),
+                selectedLocation,
+                List.copyOf(possibleMoves),
+                game.getTurn(),
+                status);
     }
 
     @Override
@@ -59,17 +72,47 @@ public class GameManager implements Interactor {
         if (presenter == null) {
             throw new IllegalStateException("A presenter must be set before selecting a square.");
         }
+        Location location = action.location;
 
-        List<Move> possibleMoves = game.computeMoves(action.location);
-
-        if (possibleMoves == null) {
-            selectedLocation = null;
-            presenter.showPossibleMoves(null, List.of());
+        // Second click: is this a legal destination of the current selection?
+        Move move = findMoveTo(location);
+        if (move != null) {
+            game.makeMove(move);
+            clearSelection(Status.MoveMade);
             return;
         }
 
-        selectedLocation = action.location;
-        presenter.showPossibleMoves(selectedLocation, possibleMoves);
+        // Clicking the origin again deselects.
+        if (location.equals(selectedLocation)) {
+            clearSelection(Status.Deselected);
+            return;
+        }
+
+        // Otherwise try to select this square as a new origin.
+        List<Move> moves = game.computeMoves(location);
+        if (moves == null) {
+            clearSelection(Status.Deselected);
+            return;
+        }
+
+        selectedLocation = location;
+        possibleMoves = moves;
+        status = moves.isEmpty() ? Status.NoMoves : Status.Selected;
+        presenter.render(snapshot());
+    }
+
+    private void clearSelection(Status newStatus) {
+        selectedLocation = null;
+        possibleMoves = List.of();
+        status = newStatus;
+        presenter.render(snapshot());
+    }
+
+    private Move findMoveTo(Location destination) {
+        for (Move move : possibleMoves) {
+            if (move.getTo().equals(destination)) return move;
+        }
+        return null;
     }
 
     private void handlePromotePawn(PromotePawnAction action) {

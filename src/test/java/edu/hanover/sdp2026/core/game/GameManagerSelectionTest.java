@@ -2,6 +2,7 @@ package edu.hanover.sdp2026.core.game;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import edu.hanover.sdp2026.core.BoardView;
 import edu.hanover.sdp2026.core.GameManager;
 import edu.hanover.sdp2026.core.Presenter;
 import edu.hanover.sdp2026.core.useraction.ChooseSquareAction;
@@ -26,11 +27,11 @@ class GameManagerSelectionTest {
     void selectingOwnPawnDisplaysItsMoves() {
         manager.handleAction(new ChooseSquareAction(Location.fromString("a2")));
 
-        assertEquals(Location.fromString("a2"), presenter.selectedLocation);
-        assertNotNull(presenter.possibleMoves);
+        assertEquals(Location.fromString("a2"), presenter.view.selected());
+        assertNotNull(presenter.view.possibleMoves());
         assertEquals(
                 List.of(Location.fromString("a3"), Location.fromString("a4")),
-                presenter.possibleMoves.stream().map(Move::getTo).toList());
+                presenter.view.possibleMoves().stream().map(Move::getTo).toList());
         assertEquals(1, presenter.displayCalls);
     }
 
@@ -39,11 +40,11 @@ class GameManagerSelectionTest {
         manager.handleAction(new ChooseSquareAction(Location.fromString("a2")));
         manager.handleAction(new ChooseSquareAction(Location.fromString("b2")));
 
-        assertEquals(Location.fromString("b2"), presenter.selectedLocation);
-        assertNotNull(presenter.possibleMoves);
+        assertEquals(Location.fromString("b2"), presenter.view.selected());
+        assertNotNull(presenter.view.possibleMoves());
         assertEquals(
                 List.of(Location.fromString("b3"), Location.fromString("b4")),
-                presenter.possibleMoves.stream().map(Move::getTo).toList());
+                presenter.view.possibleMoves().stream().map(Move::getTo).toList());
         assertEquals(2, presenter.displayCalls);
     }
 
@@ -52,9 +53,9 @@ class GameManagerSelectionTest {
         manager.handleAction(new ChooseSquareAction(Location.fromString("a2")));
         manager.handleAction(new ChooseSquareAction(Location.fromString("a3")));
 
-        assertNull(presenter.selectedLocation);
-        assertNotNull(presenter.possibleMoves);
-        assertTrue(presenter.possibleMoves.isEmpty());
+        assertNull(presenter.view.selected());
+        assertNotNull(presenter.view.possibleMoves());
+        assertTrue(presenter.view.possibleMoves().isEmpty());
         assertEquals(2, presenter.displayCalls);
     }
 
@@ -63,9 +64,9 @@ class GameManagerSelectionTest {
         manager.handleAction(new ChooseSquareAction(Location.fromString("a2")));
         manager.handleAction(new ChooseSquareAction(Location.fromString("a7")));
 
-        assertNull(presenter.selectedLocation);
-        assertNotNull(presenter.possibleMoves);
-        assertTrue(presenter.possibleMoves.isEmpty());
+        assertNull(presenter.view.selected());
+        assertNotNull(presenter.view.possibleMoves());
+        assertTrue(presenter.view.possibleMoves().isEmpty());
         assertEquals(2, presenter.displayCalls);
     }
 
@@ -73,9 +74,9 @@ class GameManagerSelectionTest {
     void selectingBlockedOwnPieceKeepsItSelected() {
         manager.handleAction(new ChooseSquareAction(Location.fromString("a1")));
 
-        assertEquals(Location.fromString("a1"), presenter.selectedLocation);
-        assertNotNull(presenter.possibleMoves);
-        assertTrue(presenter.possibleMoves.isEmpty());
+        assertEquals(Location.fromString("a1"), presenter.view.selected());
+        assertNotNull(presenter.view.possibleMoves());
+        assertTrue(presenter.view.possibleMoves().isEmpty());
         assertEquals(1, presenter.displayCalls);
     }
 
@@ -85,11 +86,11 @@ class GameManagerSelectionTest {
 
         manager.handleAction(new ChooseSquareAction(Location.fromString("a7")));
 
-        assertEquals(Location.fromString("a7"), presenter.selectedLocation);
-        assertNotNull(presenter.possibleMoves);
+        assertEquals(Location.fromString("a7"), presenter.view.selected());
+        assertNotNull(presenter.view.possibleMoves());
         assertEquals(
                 List.of(Location.fromString("a6"), Location.fromString("a5")),
-                presenter.possibleMoves.stream().map(Move::getTo).toList());
+                presenter.view.possibleMoves().stream().map(Move::getTo).toList());
         assertEquals(1, presenter.displayCalls);
     }
 
@@ -103,17 +104,15 @@ class GameManagerSelectionTest {
     }
 
     private static class TestPresenter implements Presenter {
-        private Location selectedLocation;
-        private List<Move> possibleMoves;
+        private BoardView view;
         private int displayCalls;
 
         @Override
         public void start() {}
 
         @Override
-        public void showPossibleMoves(Location selectedLocation, List<Move> possibleMoves) {
-            this.selectedLocation = selectedLocation;
-            this.possibleMoves = possibleMoves;
+        public void render(BoardView view) {
+            this.view = view;
             displayCalls++;
         }
     }
