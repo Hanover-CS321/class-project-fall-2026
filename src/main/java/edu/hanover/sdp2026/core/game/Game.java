@@ -288,4 +288,28 @@ public class Game {
         Piece otherPiece = board.getPiece(location);
         return otherPiece != null && otherPiece.getColor() != piece.getColor();
     }
+
+    public boolean isKingInCheck(Board testBoard, Color color) {
+
+        for (LocatedPiece locatedPiece : testBoard.getLocatedPieces()) {
+
+            Location location = locatedPiece.location();
+            Piece piece = locatedPiece.piece();
+
+            if (piece != null && piece.getColor() == color.opposite()) {
+
+                ArrayList<Move> moves = computeMoves(testBoard, location);
+
+                for (Move move : moves) {
+                    Piece target = testBoard.getPiece(move.getTo());
+
+                    if (target != null && target.getType() == PieceType.King && target.getColor() == color) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
 }
