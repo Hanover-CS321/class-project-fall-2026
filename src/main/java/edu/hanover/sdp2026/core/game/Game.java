@@ -39,6 +39,11 @@ public class Game {
     }
 
     public void makeMove(Move move) {
+        // check for king moves over one space, means castled
+        if (move.getPiece().getType() == PieceType.King && Math.abs(getDistance(move)) > 1) {
+            moveCastleRook(move);
+        }
+        // normal move
         gameBoard.makeMove(move);
         turn = turn == Color.WHITE ? Color.BLACK : Color.WHITE;
     }
@@ -219,7 +224,7 @@ public class Game {
                 new Location.Shift(0, 1),
                 new Location.Shift(0, -1));
 
-        List<Location.Shift> castleShifts = addCastles(board, location, piece);
+        List<Location.Shift> castleShifts = addCastles(board, piece);
 
         allShifts.addAll(castleShifts);
         allShifts.addAll(kingShifts);
@@ -232,7 +237,7 @@ public class Game {
         return validMoves;
     }
 
-    private List<Location.Shift> addCastles(Board board, Location location, Piece piece) {
+    private List<Location.Shift> addCastles(Board board, Piece piece) {
         if (board.hasMoved(piece)) {
             return List.of();
         }
@@ -287,6 +292,38 @@ public class Game {
     private boolean locationOccupiedByOpponentOf(Board board, Piece piece, Location location) {
         Piece otherPiece = board.getPiece(location);
         return otherPiece != null && otherPiece.getColor() != piece.getColor();
+    }
+
+    private void moveCastleRook(Move move) {
+        if (getDistance(move) < -1) { // kingside
+            if (isWhite(move)) {
+                moveRookColumns(8, 1, 6);
+            } else {
+                moveRookColumns(8, 8, 6);
+            }
+        } else if (getDistance(move) > 1) { // queenside
+            if (isWhite(move)) {
+                moveRookColumns(1, 1, 4);
+            } else {
+                moveRookColumns(1, 8, 4);
+            }
+        }
+    }
+
+    private void moveRookColumns(int colFrom, int row, int colTo) {
+        moveRook(Location.fromCoordinates(colFrom, row), Location.fromCoordinates(colTo, row));
+    }
+
+    private void moveRook(Location from, Location to) {
+        gameBoard.makeMove(new Move(getPiece(from), from, to));
+    }
+
+    private static boolean isWhite(Move move) {
+        return move.getPiece().getColor() == Color.WHITE;
+    }
+
+    private static int getDistance(Move move) {
+        return move.getFrom().col() - move.getTo().col(); // -2 if going right, +2 if left
     }
 
     public boolean isKingInCheck(Board testBoard, Color color) {

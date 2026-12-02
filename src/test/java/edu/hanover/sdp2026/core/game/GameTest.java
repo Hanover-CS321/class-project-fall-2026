@@ -1048,6 +1048,19 @@ class GameTest {
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
+
+        @Test
+        void verifyRookMovesWhenCastle() {
+            Game game = new Game();
+            Location loc = Location.fromString("e1");
+            game.putPiece(loc, PieceType.King, Color.WHITE);
+            game.putPiece(Location.fromCoordinates(8, 1), PieceType.Rook, Color.WHITE);
+            game.makeMove(new Move(game.getPiece(loc), loc, Location.fromCoordinates(7, 1)));
+
+            assertTrue(game.getPiece(Location.fromCoordinates(7, 1)).getType() == PieceType.King);
+
+            assertTrue(game.getPiece(Location.fromCoordinates(6, 1)).getType() == PieceType.Rook);
+        }
     }
 
     private void assertLocationHasPiece(Location location, Color color, PieceType pieceType) {
