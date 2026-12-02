@@ -42,9 +42,7 @@ public class Board {
     }
 
     void makeMove(Move move) {
-        board.remove(move.getFrom());
-        board.put(move.getTo(), move.getPiece());
-        movedPieces.add(move.getPiece());
+        movePieceUnchecked(move.getFrom(), move.getTo());
     }
 
     boolean hasMoved(Piece piece) {
@@ -55,5 +53,12 @@ public class Board {
         if (piece == null) return;
         if (movedState) movedPieces.add(piece);
         else movedPieces.remove(piece);
+    }
+
+    private void movePieceUnchecked(Location from, Location to) {
+        Piece piece = board.get(from);
+        board.remove(from);
+        board.put(to, piece);
+        movedPieces.add(piece);
     }
 }
