@@ -91,7 +91,7 @@ public class GameManager implements Interactor {
         // Otherwise try to select this square as a new origin.
         List<Move> moves = game.computeMoves(location);
         if (moves == null) {
-            clearSelection(Status.Deselected);
+            clearSelection(game.getPiece(location) == null ? Status.EmptySquare : Status.OpponentPiece);
             return;
         }
 

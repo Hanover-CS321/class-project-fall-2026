@@ -59,7 +59,7 @@ public class Game {
         gameBoard.setHasMoved(piece, movedState);
     }
 
-    Piece getPiece(Location location) {
+    public Piece getPiece(Location location) {
         return gameBoard.getPiece(location);
     }
 
