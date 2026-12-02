@@ -152,8 +152,10 @@ public class TUIMain implements Presenter {
             case Idle -> "Type a square such as d2 and press Enter to select a piece.";
             case Selected -> "Piece selected. " + view.possibleMoves().size() + " possible destinations.";
             case NoMoves -> "Selected square has no available destinations.";
-            case Deselected -> "No selectable piece there. Choose one of your pieces.";
+            case Deselected -> "Selection cleared. Choose one of your pieces.";
             case MoveMade -> "Move made. " + view.turn() + "'s turn. Enter a square, such as d2.";
+            case EmptySquare -> "That square is empty. Choose one of your pieces.";
+            case OpponentPiece -> "That is your opponent's piece. It is " + view.turn() + "'s turn.";
         };
     }
 

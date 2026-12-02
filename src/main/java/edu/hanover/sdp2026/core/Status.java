@@ -5,5 +5,7 @@ public enum Status {
     Selected,
     NoMoves,
     Deselected,
-    MoveMade
+    MoveMade,
+    EmptySquare,
+    OpponentPiece
 }
