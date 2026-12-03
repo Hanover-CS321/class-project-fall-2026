@@ -16,7 +16,24 @@ public class Game {
         return game;
     }
 
-    public ArrayList<Move> computeMoves(Location location) {
+    public List<Move> computeValidMoves(Location location) {
+        return computeValidMoves(gameBoard, location);
+    }
+
+    private List<Move> computeValidMoves(Board board, Location location) {
+        if (getPiece(location) == null) return null;
+        if (!isColorTurnOf(getPiece(location))) return null;
+
+        ArrayList<Move> originalList = new ArrayList<>(computeMoves(board, location));
+        ArrayList<Move> finalList = new ArrayList<>();
+        for (Move currentMove : originalList) {
+            Board testBoard = board.boardFrom(currentMove);
+            if (!isKingInCheck(testBoard, currentMove.getPiece().getColor())) finalList.add(currentMove);
+        }
+        return finalList;
+    }
+
+    public List<Move> computeMoves(Location location) {
         return computeMoves(gameBoard, location);
     }
 
