@@ -20,12 +20,10 @@ public class Game {
         return computeMoves(gameBoard, location);
     }
 
-    public ArrayList<Move> computeMoves(Board board, Location location) {
+    public List<Move> computeMoves(Board board, Location location) {
         Piece piece = board.getPiece(location);
 
         if (piece == null) return null;
-
-        if (!isColorTurnOf(piece)) return null;
 
         return switch (piece.getType()) {
             case Pawn -> computePawnMoves(board, location, piece);
@@ -103,7 +101,7 @@ public class Game {
         return piece.getColor() == turn;
     }
 
-    private ArrayList<Move> computePawnMoves(Board board, Location location, Piece piece) {
+    private List<Move> computePawnMoves(Board board, Location location, Piece piece) {
         ArrayList<Move> moves = new ArrayList<Move>();
 
         Location.Shift rowChange = new Location.Shift(0, piece.getColor() == Color.WHITE ? 1 : -1);
@@ -132,7 +130,7 @@ public class Game {
         return moves;
     }
 
-    private ArrayList<Move> computeRookMoves(Board board, Location location, Piece piece) {
+    private List<Move> computeRookMoves(Board board, Location location, Piece piece) {
         ArrayList<Move> validMoves = new ArrayList<>();
 
         List<Location.Shift> rookShifts = List.of(
@@ -168,7 +166,7 @@ public class Game {
         }
     }
 
-    private ArrayList<Move> computeKnightMoves(Board board, Location location, Piece piece) {
+    private List<Move> computeKnightMoves(Board board, Location location, Piece piece) {
         // all 8 possibilities
         ArrayList<Move> validMoves = new ArrayList<>();
         List<Location.Shift> knightShifts = List.of(
@@ -189,7 +187,7 @@ public class Game {
         return validMoves;
     }
 
-    private ArrayList<Move> computeBishopMoves(Board board, Location location, Piece piece) {
+    private List<Move> computeBishopMoves(Board board, Location location, Piece piece) {
         ArrayList<Move> validMoves = new ArrayList<>();
 
         List<Location.Shift> bishopShifts = List.of(
@@ -202,15 +200,15 @@ public class Game {
         return validMoves;
     }
 
-    private ArrayList<Move> computeQueenMoves(Board board, Location location, Piece piece) {
+    private List<Move> computeQueenMoves(Board board, Location location, Piece piece) {
         // Queen moves is just bishop combine with rook
-        ArrayList<Move> queenMoves = computeBishopMoves(board, location, piece);
+        List<Move> queenMoves = computeBishopMoves(board, location, piece);
         queenMoves.addAll(computeRookMoves(board, location, piece));
         return queenMoves;
         // throw new RuntimeException("not implemented yet");
     }
 
-    private ArrayList<Move> computeKingMoves(Board board, Location location, Piece piece) {
+    private List<Move> computeKingMoves(Board board, Location location, Piece piece) {
         ArrayList<Move> validMoves = new ArrayList<>();
         List<Location.Shift> allShifts = new ArrayList<>();
 
@@ -335,7 +333,7 @@ public class Game {
 
             if (piece != null && piece.getColor() == color.opposite()) {
 
-                ArrayList<Move> moves = computeMoves(testBoard, location);
+                ArrayList<Move> moves = new ArrayList<>(computeMoves(testBoard, location));
 
                 for (Move move : moves) {
                     Piece target = testBoard.getPiece(move.getTo());

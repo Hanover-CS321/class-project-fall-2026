@@ -2,9 +2,9 @@ package edu.hanover.sdp2026.core.game;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -88,13 +88,127 @@ class GameTest {
         }
 
         @Test
-        void pieceCannotBeSelectedOnOpponentsTurn() {
+        void computesMovesForPieceEvenWhenItIsNotThatColorsTurn() {
             Game game = new Game();
             Location loc = Location.fromString("d4");
             game.putPiece(loc, PieceType.Rook, Color.WHITE);
             game.setTurn(Color.BLACK);
 
-            assertNull(game.computeMoves(loc));
+            assertNotNull(game.computeMoves(loc));
+        }
+    }
+
+    @Nested
+    class ComputeValidMovesTests {
+
+        @Test
+        void emptySquareReturnsNull() {
+            Game game = new Game();
+
+            assertNull(game.computeValidMoves(Location.fromString("d4")));
+        }
+
+        @Test
+        void opponentPieceReturnsNull() {
+            Game game = new Game();
+            Location loc = Location.fromString("d4");
+            game.putPiece(loc, PieceType.Rook, Color.WHITE);
+            game.setTurn(Color.BLACK);
+
+            assertNull(game.computeValidMoves(loc));
+        }
+
+        @Test
+        void pieceWithKingSafeKeepsAllPseudoLegalMoves() {
+            Game game = new Game();
+            Location rookLocation = Location.fromString("d4");
+            game.putPiece(rookLocation, PieceType.Rook, Color.WHITE);
+            game.putPiece(Location.fromString("e1"), PieceType.King, Color.WHITE);
+            game.putPiece(Location.fromString("h8"), PieceType.King, Color.BLACK);
+
+            Set<Location> pseudoLegal = createActualMoves(game.computeMoves(rookLocation));
+            Set<Location> valid = createActualMoves(game.computeValidMoves(rookLocation));
+
+            assertEquals(pseudoLegal, valid);
+        }
+
+        @Test
+        void pinnedRookCanOnlyMoveAlongPinLine() {
+            Game game = new Game();
+            game.putPiece(Location.fromString("e1"), PieceType.King, Color.WHITE);
+            game.putPiece(Location.fromString("e2"), PieceType.Rook, Color.WHITE);
+            game.putPiece(Location.fromString("e8"), PieceType.Rook, Color.BLACK);
+            game.putPiece(Location.fromString("h8"), PieceType.King, Color.BLACK);
+
+            Set<Location> expected = Set.of(
+                    Location.fromString("e3"),
+                    Location.fromString("e4"),
+                    Location.fromString("e5"),
+                    Location.fromString("e6"),
+                    Location.fromString("e7"),
+                    Location.fromString("e8"));
+
+            Set<Location> actual = createActualMoves(game.computeValidMoves(Location.fromString("e2")));
+
+            assertEquals(expected, actual);
+        }
+
+        @Test
+        void pinnedKnightHasNoValidMoves() {
+            Game game = new Game();
+            game.putPiece(Location.fromString("e1"), PieceType.King, Color.WHITE);
+            game.putPiece(Location.fromString("e2"), PieceType.Knight, Color.WHITE);
+            game.putPiece(Location.fromString("e8"), PieceType.Rook, Color.BLACK);
+            game.putPiece(Location.fromString("h8"), PieceType.King, Color.BLACK);
+
+            List<Move> moves = game.computeValidMoves(Location.fromString("e2"));
+
+            assertTrue(moves.isEmpty());
+        }
+
+        @Test
+        void kingCannotMoveIntoAttackedSquare() {
+            Game game = new Game();
+            game.putPiece(Location.fromString("e1"), PieceType.King, Color.WHITE);
+            game.putPiece(Location.fromString("a2"), PieceType.Rook, Color.BLACK);
+            game.putPiece(Location.fromString("h8"), PieceType.King, Color.BLACK);
+
+            Set<Location> expected = Set.of(Location.fromString("d1"), Location.fromString("f1"));
+            Set<Location> actual = createActualMoves(game.computeValidMoves(Location.fromString("e1")));
+
+            assertEquals(expected, actual);
+        }
+
+        @Test
+        void kingInCheckCanOnlyMoveToSafeSquares() {
+            Game game = new Game();
+            game.putPiece(Location.fromString("e1"), PieceType.King, Color.WHITE);
+            game.putPiece(Location.fromString("e8"), PieceType.Rook, Color.BLACK);
+            game.putPiece(Location.fromString("h8"), PieceType.King, Color.BLACK);
+
+            Set<Location> expected = Set.of(
+                    Location.fromString("d1"),
+                    Location.fromString("d2"),
+                    Location.fromString("f1"),
+                    Location.fromString("f2"));
+
+            Set<Location> actual = createActualMoves(game.computeValidMoves(Location.fromString("e1")));
+
+            assertEquals(expected, actual);
+        }
+
+        @Test
+        void onlyBlockingMoveIsValidWhenKingIsInCheck() {
+            Game game = new Game();
+            game.putPiece(Location.fromString("e1"), PieceType.King, Color.WHITE);
+            game.putPiece(Location.fromString("a3"), PieceType.Rook, Color.WHITE);
+            game.putPiece(Location.fromString("e8"), PieceType.Rook, Color.BLACK);
+            game.putPiece(Location.fromString("h8"), PieceType.King, Color.BLACK);
+
+            Set<Location> expected = Set.of(Location.fromString("e3"));
+            Set<Location> actual = createActualMoves(game.computeValidMoves(Location.fromString("a3")));
+
+            assertEquals(expected, actual);
         }
     }
 
@@ -124,7 +238,7 @@ class GameTest {
             Piece pawn = game.getPiece(pawnLocation);
             game.setHasMoved(pawn, false);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(2, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(4, 3));
@@ -142,7 +256,7 @@ class GameTest {
             Piece pawn = game.getPiece(pawnLocation);
             game.setHasMoved(pawn, false);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(2, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(4, 6));
@@ -159,7 +273,7 @@ class GameTest {
             Piece pawn = game.getPiece(pawnLocation);
             game.setHasMoved(pawn, true);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(1, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(4, 4));
@@ -176,7 +290,7 @@ class GameTest {
             Piece pawn = game.getPiece(pawnLocation);
             game.setHasMoved(pawn, true);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(1, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(4, 5));
@@ -191,7 +305,7 @@ class GameTest {
 
             game.putPiece(Location.fromCoordinates(4, 3), PieceType.Rook, Color.BLACK);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(0, moves.size());
         }
@@ -205,7 +319,7 @@ class GameTest {
 
             game.putPiece(Location.fromCoordinates(4, 4), PieceType.Rook, Color.BLACK);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(1, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(4, 3));
@@ -222,7 +336,7 @@ class GameTest {
 
             game.putPiece(Location.fromCoordinates(5, 3), PieceType.Rook, Color.BLACK);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(4, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(3, 3));
@@ -243,7 +357,7 @@ class GameTest {
 
             game.putPiece(Location.fromCoordinates(5, 6), PieceType.Rook, Color.WHITE);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(4, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(3, 6));
@@ -263,7 +377,7 @@ class GameTest {
 
             game.putPiece(Location.fromCoordinates(5, 3), PieceType.Rook, Color.WHITE);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(2, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(4, 3));
@@ -279,7 +393,7 @@ class GameTest {
 
             game.putPiece(Location.fromCoordinates(2, 3), PieceType.Rook, Color.BLACK);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(3, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(1, 3));
@@ -296,7 +410,7 @@ class GameTest {
 
             game.putPiece(Location.fromCoordinates(7, 3), PieceType.Rook, Color.BLACK);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertEquals(3, moves.size());
             assertMoveExists(moves, Location.fromCoordinates(8, 3));
@@ -311,7 +425,7 @@ class GameTest {
             Location pawnLocation = Location.fromCoordinates(4, 8);
             game.putPiece(pawnLocation, PieceType.Pawn, Color.WHITE);
 
-            ArrayList<Move> moves = game.computeMoves(pawnLocation);
+            List<Move> moves = game.computeMoves(pawnLocation);
 
             assertNotNull(moves);
             assertTrue(moves.isEmpty());
@@ -401,7 +515,7 @@ class GameTest {
                 game.putPiece(Location.fromString(square), PieceType.Pawn, Color.WHITE);
             }
 
-            ArrayList<Move> moves = game.computeMoves(Location.fromString("d4"));
+            List<Move> moves = game.computeMoves(Location.fromString("d4"));
 
             assertNotNull(moves);
             assertTrue(moves.isEmpty());
@@ -431,7 +545,7 @@ class GameTest {
         void rookOnDefaultBoardIsBlockedByItsOwnPieces() {
             Game game = Game.createDefaultGame();
 
-            ArrayList<Move> moves = game.computeMoves(Location.fromString("a1"));
+            List<Move> moves = game.computeMoves(Location.fromString("a1"));
 
             assertNotNull(moves);
             assertTrue(moves.isEmpty());
@@ -455,7 +569,7 @@ class GameTest {
                     Location.fromCoordinates(5, 2),
                     Location.fromCoordinates(3, 6),
                     Location.fromCoordinates(3, 2));
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -474,7 +588,7 @@ class GameTest {
                     Location.fromCoordinates(7, 6) // g6
                     );
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
 
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
@@ -495,7 +609,7 @@ class GameTest {
                     Location.fromCoordinates(6, 5), // f5
                     Location.fromCoordinates(7, 6) // g6
                     );
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
 
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
@@ -514,7 +628,7 @@ class GameTest {
                     Location.fromCoordinates(6, 3), // f3
                     Location.fromCoordinates(6, 5) // f5
                     );
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
 
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
@@ -567,7 +681,7 @@ class GameTest {
                 game.putPiece(Location.fromString(square), PieceType.Pawn, Color.WHITE);
             }
 
-            ArrayList<Move> moves = game.computeMoves(Location.fromString("d4"));
+            List<Move> moves = game.computeMoves(Location.fromString("d4"));
 
             assertNotNull(moves);
             assertTrue(moves.isEmpty());
@@ -577,7 +691,7 @@ class GameTest {
         void bishopOnDefaultBoardIsBlockedByItsOwnPieces() {
             Game game = Game.createDefaultGame();
 
-            ArrayList<Move> moves = game.computeMoves(Location.fromString("c1"));
+            List<Move> moves = game.computeMoves(Location.fromString("c1"));
 
             assertNotNull(moves);
             assertTrue(moves.isEmpty());
@@ -601,7 +715,7 @@ class GameTest {
             Game game = Game.createDefaultGame();
 
             Location loc = Location.fromCoordinates(4, 1); // d1
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
 
             Set<Location> actualMoves = createActualMoves(moves);
 
@@ -656,7 +770,7 @@ class GameTest {
                     Location.fromCoordinates(1, 1) // a1
                     );
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
 
             assertEquals(expected, actualMoves);
@@ -697,7 +811,7 @@ class GameTest {
                     Location.fromCoordinates(2, 7),
                     Location.fromCoordinates(1, 8));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
 
             assertEquals(expected, actualMoves);
@@ -733,7 +847,7 @@ class GameTest {
             Set<Location> expected =
                     Set.of(Location.fromString("a2"), Location.fromString("b1"), Location.fromString("b2"));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
 
             assertEquals(expected, actualMoves);
@@ -752,7 +866,7 @@ class GameTest {
 
             Set<Location> expected = Set.of(Location.fromString("a2"));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
 
             assertEquals(expected, actualMoves);
@@ -766,7 +880,7 @@ class GameTest {
             Game game = Game.createDefaultGame();
 
             Location loc = Location.fromCoordinates(5, 1); // e1
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
 
             Set<Location> actualMoves = createActualMoves(moves);
 
@@ -788,7 +902,7 @@ class GameTest {
                     Location.fromCoordinates(5, 3),
                     Location.fromCoordinates(5, 4),
                     Location.fromCoordinates(5, 5));
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -801,7 +915,7 @@ class GameTest {
             game.putPiece(loc, king.getType(), king.getColor());
             Set<Location> expected = Set.of(
                     Location.fromCoordinates(7, 1), Location.fromCoordinates(7, 2), Location.fromCoordinates(8, 2));
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -816,7 +930,7 @@ class GameTest {
             game.putPiece(Location.fromCoordinates(7, 2), PieceType.Knight, Color.BLACK);
             Set<Location> expected = Set.of(
                     Location.fromCoordinates(7, 1), Location.fromCoordinates(7, 2), Location.fromCoordinates(8, 2));
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -830,7 +944,7 @@ class GameTest {
             game.putPiece(Location.fromCoordinates(7, 1), PieceType.Knight, Color.WHITE);
             game.putPiece(Location.fromCoordinates(7, 2), PieceType.Knight, Color.WHITE);
             Set<Location> expected = Set.of(Location.fromCoordinates(8, 2));
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -852,7 +966,7 @@ class GameTest {
                     Location.fromCoordinates(4, 2),
                     Location.fromCoordinates(5, 2),
                     Location.fromCoordinates(6, 2));
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -872,7 +986,7 @@ class GameTest {
                     Location.fromCoordinates(5, 2),
                     Location.fromCoordinates(6, 2));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -892,7 +1006,7 @@ class GameTest {
                     Location.fromCoordinates(5, 2),
                     Location.fromCoordinates(6, 2));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -913,7 +1027,7 @@ class GameTest {
                     Location.fromCoordinates(5, 7),
                     Location.fromCoordinates(6, 7));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -934,7 +1048,7 @@ class GameTest {
                     Location.fromCoordinates(5, 7),
                     Location.fromCoordinates(6, 7));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -957,7 +1071,7 @@ class GameTest {
                     Location.fromCoordinates(5, 7),
                     Location.fromCoordinates(6, 7));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -978,7 +1092,7 @@ class GameTest {
                     Location.fromCoordinates(5, 2),
                     Location.fromCoordinates(6, 2));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -1000,7 +1114,7 @@ class GameTest {
                     Location.fromCoordinates(5, 2),
                     Location.fromCoordinates(6, 2));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -1022,7 +1136,7 @@ class GameTest {
                     Location.fromCoordinates(5, 2),
                     Location.fromCoordinates(6, 2));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -1044,7 +1158,7 @@ class GameTest {
                     Location.fromCoordinates(5, 2),
                     Location.fromCoordinates(6, 2));
 
-            ArrayList<Move> moves = game.computeMoves(loc);
+            List<Move> moves = game.computeMoves(loc);
             Set<Location> actualMoves = createActualMoves(moves);
             assertEquals(expected, actualMoves);
         }
@@ -1068,7 +1182,7 @@ class GameTest {
         assertEquals(pieceType, game.getPiece(location).getType());
     }
 
-    private void assertMoveExists(ArrayList<Move> moves, Location expectedLocation) {
+    private void assertMoveExists(List<Move> moves, Location expectedLocation) {
         for (Move move : moves) {
             if (move.getTo().equals(expectedLocation)) {
                 return;
@@ -1079,7 +1193,7 @@ class GameTest {
 
     private static void assertMoves(Game game, String fromSquare, String... expectedSquares) {
         Location from = Location.fromString(fromSquare);
-        ArrayList<Move> moves = game.computeMoves(from);
+        List<Move> moves = game.computeMoves(from);
 
         assertNotNull(moves);
 
@@ -1097,7 +1211,7 @@ class GameTest {
         }
     }
 
-    private static Set<Location> createActualMoves(ArrayList<Move> moves) {
+    private static Set<Location> createActualMoves(List<Move> moves) {
         Set<Location> actualMoves = new HashSet<>();
         for (Move move : moves) {
             actualMoves.add(move.getTo());
