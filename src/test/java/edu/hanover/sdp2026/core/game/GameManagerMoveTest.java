@@ -11,7 +11,6 @@ import edu.hanover.sdp2026.core.Presenter;
 import edu.hanover.sdp2026.core.Status;
 import edu.hanover.sdp2026.core.useraction.ChooseSquareAction;
 import edu.hanover.sdp2026.core.useraction.NewGameAction;
-import edu.hanover.sdp2026.core.useraction.PromotePawnAction;
 import edu.hanover.sdp2026.core.useraction.ResignAction;
 import edu.hanover.sdp2026.core.useraction.UndoAction;
 import java.util.List;
@@ -198,8 +197,5 @@ public class GameManagerMoveTest {
         assertThrows(UnsupportedOperationException.class, () -> manager.handleAction(new UndoAction()));
         assertThrows(UnsupportedOperationException.class, () -> manager.handleAction(new NewGameAction()));
         assertThrows(UnsupportedOperationException.class, () -> manager.handleAction(new ResignAction()));
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> manager.handleAction(new PromotePawnAction(PieceType.Queen)));
     }
 }
