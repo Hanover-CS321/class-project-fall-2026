@@ -7,5 +7,6 @@ public enum Status {
     Deselected,
     MoveMade,
     EmptySquare,
-    OpponentPiece
+    OpponentPiece,
+    PromotionPending
 }

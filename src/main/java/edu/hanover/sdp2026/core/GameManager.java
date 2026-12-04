@@ -3,23 +3,28 @@ package edu.hanover.sdp2026.core;
 import edu.hanover.sdp2026.core.game.Game;
 import edu.hanover.sdp2026.core.game.Location;
 import edu.hanover.sdp2026.core.game.Move;
+import edu.hanover.sdp2026.core.game.PieceType;
 import edu.hanover.sdp2026.core.useraction.ChooseSquareAction;
 import edu.hanover.sdp2026.core.useraction.NewGameAction;
 import edu.hanover.sdp2026.core.useraction.PromotePawnAction;
 import edu.hanover.sdp2026.core.useraction.ResignAction;
 import edu.hanover.sdp2026.core.useraction.UndoAction;
 import edu.hanover.sdp2026.core.useraction.UserAction;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
 public class GameManager implements Interactor {
+    private static final Set<PieceType> PROMOTION_TYPES =
+            EnumSet.of(PieceType.Queen, PieceType.Rook, PieceType.Bishop, PieceType.Knight);
     Presenter presenter;
 
     private final Game game;
     private Location selectedLocation;
     private List<Move> possibleMoves = List.of();
     private Status status = Status.Idle;
+    private Move pendingPromotion;
 
     public GameManager() {
         this(Game.createDefaultGame());
@@ -72,11 +77,24 @@ public class GameManager implements Interactor {
         if (presenter == null) {
             throw new IllegalStateException("A presenter must be set before selecting a square.");
         }
+
+        // While a promotion is pending, square clicks are ignored
+        if (pendingPromotion != null) {
+            presenter.render(snapshot());
+            return;
+        }
+
         Location location = action.location;
 
         // Second click: is this a legal destination of the current selection?
         Move move = findMoveTo(location);
         if (move != null) {
+            if (game.isPromotion(move)) {
+                pendingPromotion = move;
+                status = Status.PromotionPending;
+                presenter.render(snapshot());
+                return;
+            }
             game.makeMove(move);
             clearSelection(Status.MoveMade);
             return;
@@ -116,7 +134,19 @@ public class GameManager implements Interactor {
     }
 
     private void handlePromotePawn(PromotePawnAction action) {
-        throw new UnsupportedOperationException("PromotePawn processing not yet implemented.");
+        if (presenter == null) {
+            throw new IllegalStateException("A presenter must be set before promoting a pawn.");
+        }
+        if (pendingPromotion == null) {
+            throw new IllegalStateException("No promotion is pending.");
+        }
+        if (!PROMOTION_TYPES.contains(action.pieceType)) {
+            throw new IllegalArgumentException("Cannot promote to " + action.pieceType);
+        }
+        Move move = pendingPromotion;
+        pendingPromotion = null;
+        game.makeMove(move, action.pieceType);
+        clearSelection(Status.MoveMade);
     }
 
     private void handleUndo(UndoAction action) {

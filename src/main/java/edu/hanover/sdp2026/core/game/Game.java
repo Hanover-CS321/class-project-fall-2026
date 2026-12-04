@@ -60,6 +60,22 @@ public class Game {
         }
         // normal move
         gameBoard.makeMove(move);
+        switchTurn();
+    }
+
+    public void makeMove(Move move, PieceType promoteTo) {
+        gameBoard.makeMove(move, promoteTo);
+        switchTurn();
+    }
+
+    public boolean isPromotion(Move move) {
+        if (move.getPiece().getType() != PieceType.Pawn) return false;
+        String square = move.getTo().getStringEquivalent();
+        char rank = square.charAt(square.length() - 1);
+        return rank == (move.getPiece().getColor() == Color.WHITE ? '8' : '1');
+    }
+
+    private void switchTurn() {
         turn = turn == Color.WHITE ? Color.BLACK : Color.WHITE;
     }
 

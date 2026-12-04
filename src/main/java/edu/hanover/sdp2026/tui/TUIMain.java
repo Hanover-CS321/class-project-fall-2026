@@ -156,6 +156,7 @@ public class TUIMain implements Presenter {
             case MoveMade -> "Move made. " + view.turn() + "'s turn. Enter a square, such as d2.";
             case EmptySquare -> "That square is empty. Choose one of your pieces.";
             case OpponentPiece -> "That is your opponent's piece. It is " + view.turn() + "'s turn.";
+            case PromotionPending -> "Choose a piece to promote to: Q, R, B, or N";
         };
     }
 
